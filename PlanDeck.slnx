@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="PlanDeck.Tests/PlanDeck.Tests.csproj" />
+  <Project Path="PlanDeck/PlanDeck.csproj" />
+</Solution>
