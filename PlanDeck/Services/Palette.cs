@@ -42,7 +42,7 @@ internal static class Palette
     /// <summary>A custom color's dark tint: a fifth of it over the app's dark background, like the nine's tints.</summary>
     private static string Darken(string hex)
     {
-        int C(int at, int bg) => (int)Math.Round(Convert.ToInt32(hex.Substring(at, 2), 16) * 0.22 + bg * 0.78);
+        int C(int at, int bg) => (int)Math.Round(Convert.ToInt32(hex.Substring(at, 2), 16) * 0.22 + bg * 0.78, MidpointRounding.AwayFromZero);   // as the phone rounds
         return $"#{C(1, 0x1A):X2}{C(3, 0x1B):X2}{C(5, 0x24):X2}";
     }
 }
