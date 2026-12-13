@@ -293,6 +293,7 @@ internal sealed class StickyWindow : Window
             if (_note.Text.Trim().Length > 0 && !Dialog.Confirm(this, "Delete this note?", $"\"{_note.Title}\" will be gone for good.", "Delete")) return;
             CloseQuietly();
             Plan.Change(d => d.Notes.Remove(_note));
+            NotePictures.Forget(_note);
         }, glyph: ""));
         return menu;
     }

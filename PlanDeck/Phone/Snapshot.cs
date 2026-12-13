@@ -104,7 +104,11 @@ internal static class Snapshot
                     used++;
                     break;
                 case "deleteNote" when op.Id is { } id:
-                    d.Notes.RemoveAll(x => x.Id == id);
+                    foreach (var deleted in d.Notes.Where(x => x.Id == id).ToList())
+                    {
+                        d.Notes.Remove(deleted);
+                        NotePictures.Forget(deleted);
+                    }
                     used++;
                     break;
                 case "putEvent" when op.Event is { Id.Length: > 0 } e:

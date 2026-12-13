@@ -163,6 +163,13 @@ internal sealed partial class MainWindow
         }
     }
 
+    /// <summary>The note's first line (its title, shown above the line in the editor) and the rest.</summary>
+    private static (string Title, string Body) SplitNote(string text)
+    {
+        var parts = text.Split('\n', 2);
+        return (parts[0].TrimEnd('\r'), parts.Length > 1 ? parts[1] : "");
+    }
+
     private static string Preview(Note n)
     {
         var rest = n.Text.Split('\n', 2) is { Length: 2 } parts ? parts[1].Trim() : "";
@@ -265,10 +272,10 @@ internal sealed partial class MainWindow
         panel.Children.Add(info);
 
         // the title on its own line, a divider, then the rest (saved as one text: first line = title)
-        var parts = n.Text.Split('\n', 2);
+        var (firstLine, rest) = SplitNote(n.Text);
         var title = new TextBox
         {
-            Text = parts[0].TrimEnd('\r'),
+            Text = firstLine,
             FontSize = 18,
             FontWeight = FontWeights.SemiBold,
             Style = Ui.S("BareInput"),
@@ -276,10 +283,10 @@ internal sealed partial class MainWindow
             Background = Brushes.Transparent
         };
         Ui.AutomationName(title, "Note title");
-        title.FontFamily = Checklist.Font;
+        title.FontFamily = Checklist.Font;   // after the style, which sets its own
         var box = new TextBox
         {
-            Text = parts.Length > 1 ? parts[1] : "",
+            Text = rest,
             AcceptsReturn = true,
             AcceptsTab = true,
             TextWrapping = TextWrapping.Wrap,
@@ -304,8 +311,9 @@ internal sealed partial class MainWindow
             _noteSave.Start();
             if (_cardTexts.TryGetValue(n.Id, out var card))
             {
-                card.Title.Text = title.Text.Trim() is { Length: > 0 } t ? t : "Empty note";
-                card.Body.Text = Preview(new Note { Text = text });
+                var typed = new Note { Text = text };
+                card.Title.Text = typed.Title;
+                card.Body.Text = Preview(typed);
             }
         }
         title.TextChanged += (_, _) => Typed();
@@ -390,9 +398,8 @@ internal sealed partial class MainWindow
         if (_page == "Notes" && _openNote == n.Id && _noteEditor is { IsKeyboardFocusWithin: false } box && _noteTitle is { IsKeyboardFocusWithin: false } title)
         {
             // its own save finds nothing changed
-            var parts = n.Text.Split('\n', 2);
-            if (title.Text != parts[0].TrimEnd('\r')) title.Text = parts[0].TrimEnd('\r');
-            var rest = parts.Length > 1 ? parts[1] : "";
+            var (firstLine, rest) = SplitNote(n.Text);
+            if (title.Text != firstLine) title.Text = firstLine;
             if (box.Text != rest) box.Text = rest;
         }
     }
@@ -415,6 +422,6 @@ internal sealed partial class MainWindow
         Stickies.Close(n.Id);
         Plan.Change(d => d.Notes.Remove(n));
         if (_openNote == n.Id) _openNote = null;
-        foreach (var file in n.Images) NotePictures.Delete(file);
+        NotePictures.Forget(n);
     }
 }
