@@ -45,7 +45,7 @@ PlanDeck keeps your calendar, tasks and notes on your own PC, with reminders tha
 
 ## Updates
 
-PlanDeck keeps itself up to date from this page's releases (**Settings › Updates**, on by default): when it starts, and once a day while it waits in the tray, it installs the latest release. A new version that fails to start is swapped back for the one before. After an update the **release notes** show what changed, once (*Don't show again* turns that off; Settings shows them any time). [Report a bug, request a feature, or share a thought](https://github.com/athathin/PlanDeck/issues/new/choose).
+PlanDeck keeps itself up to date from this page's releases (**Settings › System**, on by default): when it starts, and once a day while it waits in the tray, it installs the latest release. A new version that fails to start is swapped back for the one before. After an update the **release notes** show what changed, once (*Don't show again* turns that off; Settings shows them any time). [Report a bug, request a feature, or share a thought](https://github.com/athathin/PlanDeck/issues/new/choose).
 
 ## Build from source
 

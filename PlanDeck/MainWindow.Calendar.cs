@@ -184,7 +184,7 @@ internal sealed partial class MainWindow
             if (DateOnly.FromDateTime(o.Start) == day)
                 row.Children.Add(new TextBlock { Text = Text.Short(o.Start) + " ", FontSize = 11.5, Foreground = Ui.R("Muted") });
         }
-        row.Children.Add(new TextBlock { Text = e.Title, FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = allDay ? Brushes.White : Ui.R("Text") });
+        row.Children.Add(new TextBlock { Text = e.Title, FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = Ui.R("Text") });
         var chip = new Border
         {
             Child = row,

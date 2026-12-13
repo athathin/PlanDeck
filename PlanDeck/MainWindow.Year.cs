@@ -67,7 +67,7 @@ internal sealed partial class MainWindow
                 BorderThickness = new Thickness(isToday ? 1.5 : 0),
                 Background = isToday ? Ui.R("Accent") : count == 0 ? Brushes.Transparent : new SolidColorBrush(Color.FromArgb((byte)Math.Min(60 + count * 35, 170), 0x7C, 0x5C, 0xFF)),
                 Child = new TextBlock { Text = day.Day.ToString(), FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-                                        Foreground = isToday || count > 0 ? Brushes.White : Ui.R("Text"), FontWeight = isToday ? FontWeights.SemiBold : FontWeights.Normal },
+                                        Foreground = isToday ? Brushes.White : Ui.R("Text"), FontWeight = isToday ? FontWeights.SemiBold : FontWeights.Normal },
                 ToolTip = count == 0 ? null : count == 1 ? "1 thing planned" : $"{count} things planned"
             };
             Ui.AutomationName(cell, "Day " + day.ToString("d MMMM yyyy"));

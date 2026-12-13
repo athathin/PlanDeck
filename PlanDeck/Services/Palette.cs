@@ -25,8 +25,8 @@ internal static class Palette
         _ => "#7C5CFF"
     };
 
-    /// <summary>A dark background with a hint of the color (readable white text on it).</summary>
-    public static string Tint(string name) => IsCustom(name) ? Darken(name) : name switch
+    /// <summary>A background with a hint of the color: dark (readable white text on it), or pale in the light theme.</summary>
+    public static string Tint(string name) => DeckUpdates.Theme.IsLight ? Lighten(Strong(name)) : IsCustom(name) ? Darken(name) : name switch
     {
         "Blue" => "#1E2A44",
         "Teal" => "#1B3533",
@@ -44,5 +44,12 @@ internal static class Palette
     {
         int C(int at, int bg) => (int)Math.Round(Convert.ToInt32(hex.Substring(at, 2), 16) * 0.22 + bg * 0.78, MidpointRounding.AwayFromZero);   // as the phone rounds
         return $"#{C(1, 0x1A):X2}{C(3, 0x1B):X2}{C(5, 0x24):X2}";
+    }
+
+    /// <summary>The light theme's tint: a sixth of the color over white.</summary>
+    private static string Lighten(string hex)
+    {
+        int C(int at) => (int)Math.Round(Convert.ToInt32(hex.Substring(at, 2), 16) * 0.17 + 255 * 0.83);
+        return $"#{C(1):X2}{C(3):X2}{C(5):X2}";
     }
 }

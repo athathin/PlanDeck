@@ -31,7 +31,6 @@ internal sealed class EventDialog : Window
     private readonly TextBox _location = new();
     private readonly TextBox _notes = new() { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 64, MaxHeight = 160, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     private readonly StackPanel _colors = new() { Orientation = Orientation.Horizontal };
-    private readonly StackPanel _times = new() { Orientation = Orientation.Horizontal };
     private readonly StackPanel _untilRow = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
     private string _color;
     private List<(string Label, Repeat? Rule)> _repeatChoices = [];

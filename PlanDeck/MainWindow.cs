@@ -81,6 +81,12 @@ internal sealed partial class MainWindow : Window
     /// <summary>Goes to a page (and a day or an item on it).</summary>
     public void Go(string page, DateOnly? day = null, string? id = null)
     {
+        if (page == "Settings")
+        {
+            // (the settings are a window of their own, the same in every Deck app)
+            ShowSettings();
+            return;
+        }
         _page = page;
         if (day is { } d)
         {
@@ -89,7 +95,7 @@ internal sealed partial class MainWindow : Window
         }
         if (page == "Notes" && id is not null) _openNote = id;
         if (page == "Tasks" && id is not null && Plan.Data.Tasks.FirstOrDefault(t => t.Id == id) is { } task) _taskList = task.ListId;
-        Store.Update(s => s.Page = page is "Settings" ? s.Page : page);
+        Store.Update(s => s.Page = page);
         Redraw();
     }
 
@@ -107,7 +113,6 @@ internal sealed partial class MainWindow : Window
                 "Calendar" => CalendarPage(),
                 "Tasks" => TasksPage(),
                 "Notes" => NotesPage(),
-                "Settings" => SettingsPage(),
                 _ => TodayPage()
             };
         }
@@ -137,8 +142,7 @@ internal sealed partial class MainWindow : Window
         dock.Children.Add(title);
 
         var bottom = new StackPanel { Margin = new Thickness(10, 8, 10, 12) };
-        _settingsButton = NavButton("", "Settings", () => Go("Settings"), false);
-        bottom.Children.Add(_settingsButton);
+        bottom.Children.Add(NavButton("", "Settings", () => Go("Settings"), false));
         var version = Ui.Muted("PlanDeck " + App.VersionText + "  ·  nothing leaves your home", 11.5, new Thickness(12, 8, 0, 0));
         bottom.Children.Add(version);
         var bottomBorder = new Border { BorderBrush = Ui.R("Line"), BorderThickness = new Thickness(0, 1, 0, 0), Child = bottom };
@@ -148,7 +152,6 @@ internal sealed partial class MainWindow : Window
         return dock;
     }
 
-    private Button? _settingsButton;
 
     private void FillNav()
     {
@@ -179,7 +182,6 @@ internal sealed partial class MainWindow : Window
 
         var notes = Plan.Data.Notes.Count;
         _nav.Children.Add(NavButton("", "Notes", () => Go("Notes"), _page == "Notes", notes > 0 ? notes.ToString() : null));
-        if (_settingsButton is not null) _settingsButton.Background = _page == "Settings" ? Ui.R("Card") : Brushes.Transparent;
     }
 
     /// <summary>A page's button: icon, name and a count on the right.</summary>
@@ -280,7 +282,7 @@ internal sealed partial class MainWindow : Window
     private void FocusSearch()
     {
         if (_page == "Notes") _noteSearch?.Focus();
-        else if (_page != "Settings")
+        else
         {
             Go("Notes");
             _noteSearch?.Focus();
