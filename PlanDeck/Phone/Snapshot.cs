@@ -91,14 +91,14 @@ internal static class Snapshot
                     {
                         // the phone never moves the sticky: its place on the desktop stays
                         note.Text = n.Text ?? "";
-                        note.Color = Palette.Names.Contains(n.Color) ? n.Color : note.Color;
+                        note.Color = Palette.Valid(n.Color) ? n.Color : note.Color;
                         note.Pinned = n.Pinned;
                         note.Updated = n.Updated == default ? DateTime.Now : n.Updated;
                     }
                     else
                         d.Notes.Add(new Note
                         {
-                            Id = n.Id, Text = n.Text ?? "", Color = Palette.Names.Contains(n.Color) ? n.Color : "Yellow", Pinned = n.Pinned,
+                            Id = n.Id, Text = n.Text ?? "", Color = Palette.Valid(n.Color) ? n.Color : "Yellow", Pinned = n.Pinned,
                             Created = n.Created == default ? DateTime.Now : n.Created, Updated = n.Updated == default ? DateTime.Now : n.Updated
                         });
                     used++;

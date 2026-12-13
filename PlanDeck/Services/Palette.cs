@@ -5,7 +5,14 @@ internal static class Palette
 {
     public static readonly string[] Names = ["Purple", "Blue", "Teal", "Green", "Yellow", "Orange", "Red", "Pink", "Gray"];
 
-    public static string Strong(string name) => name switch
+    /// <summary>A color of the user's own: "#RRGGBB".</summary>
+    public static bool IsCustom(string name) =>
+        name.Length == 7 && name[0] == '#' && name.Skip(1).All(Uri.IsHexDigit);
+
+    /// <summary>One of the nine names, or a color of the user's own.</summary>
+    public static bool Valid(string name) => Names.Contains(name) || IsCustom(name);
+
+    public static string Strong(string name) => IsCustom(name) ? name.ToUpperInvariant() : name switch
     {
         "Blue" => "#4C8DFF",
         "Teal" => "#2EC4B6",
@@ -19,7 +26,7 @@ internal static class Palette
     };
 
     /// <summary>A dark background with a hint of the color (readable white text on it).</summary>
-    public static string Tint(string name) => name switch
+    public static string Tint(string name) => IsCustom(name) ? Darken(name) : name switch
     {
         "Blue" => "#1E2A44",
         "Teal" => "#1B3533",
@@ -31,4 +38,11 @@ internal static class Palette
         "Gray" => "#2A2C35",
         _ => "#2A2346"
     };
+
+    /// <summary>A custom color's dark tint: a fifth of it over the app's dark background, like the nine's tints.</summary>
+    private static string Darken(string hex)
+    {
+        int C(int at, int bg) => (int)Math.Round(Convert.ToInt32(hex.Substring(at, 2), 16) * 0.22 + bg * 0.78);
+        return $"#{C(1, 0x1A):X2}{C(3, 0x1B):X2}{C(5, 0x24):X2}";
+    }
 }

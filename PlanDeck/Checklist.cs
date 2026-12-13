@@ -15,8 +15,31 @@ internal static class Checklist
 
     public static bool IsBox(char c) => c is Open or Ticked;
 
+    /// <summary>
+    /// The font for note text: Segoe UI, with the ☐/☑ boxes drawn a third bigger from Segoe UI Symbol (as plain text they come out
+    /// smaller than the letters next to them).
+    /// </summary>
+    public static readonly System.Windows.Media.FontFamily Font = MakeFont();
+
+    private static System.Windows.Media.FontFamily MakeFont()
+    {
+        // Segoe UI's own line height and baseline, so a line with a box is as tall as one without (the caret stays the same size)
+        var f = new System.Windows.Media.FontFamily { LineSpacing = 1.33, Baseline = 1.08 };
+        f.FamilyNames[System.Windows.Markup.XmlLanguage.GetLanguage("en-us")] = "PlanDeck notes";
+        f.FamilyMaps.Add(new System.Windows.Media.FontFamilyMap { Unicode = "2610-2612", Target = "Segoe UI Symbol", Scale = 1.3 });
+        f.FamilyMaps.Add(new System.Windows.Media.FontFamilyMap { Unicode = "0000-10FFFF", Target = "Segoe UI, Segoe UI Symbol, Segoe UI Emoji" });
+        return f;
+    }
+
     public static void Attach(TextBox box)
     {
+        box.FontFamily = Font;
+        // a hand over a box (a click ticks it), the text cursor everywhere else
+        box.MouseMove += (_, e) =>
+        {
+            var i = box.GetCharacterIndexFromPoint(e.GetPosition(box), snapToText: false);
+            box.Cursor = i >= 0 && i < box.Text.Length && IsBox(box.Text[i]) ? Cursors.Hand : null;
+        };
         box.PreviewMouseLeftButtonDown += (_, e) =>
         {
             var i = box.GetCharacterIndexFromPoint(e.GetPosition(box), snapToText: false);

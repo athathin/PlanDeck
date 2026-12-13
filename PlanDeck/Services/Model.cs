@@ -40,6 +40,10 @@ internal sealed class Note
     public double Height { get; set; } = 300;
     /// <summary>The sticky stays over other windows.</summary>
     public bool OnTop { get; set; }
+    /// <summary>Its place on the Notes page once notes were dragged into an order of the user's own (smaller = earlier); null = newest first.</summary>
+    public double? Order { get; set; }
+    /// <summary>Pictures pasted into the note: file names in the data folder's "images" (this PC only).</summary>
+    public List<string> Images { get; set; } = [];
 
     public string Title => Text.Split('\n', 2)[0].Trim() is { Length: > 0 } first ? first : "Empty note";
 

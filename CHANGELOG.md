@@ -3,6 +3,25 @@
 What changed in each version of PlanDeck. The newest version is always on the
 [releases page](https://github.com/athathin/PlanDeck/releases/latest), and PlanDeck installs it by itself (Settings › Updates).
 
+## 0.2.0 (13 Dec 2026)
+
+New:
+- **Pictures in notes**: paste a screenshot or a copied picture with Ctrl+V, drop picture files on a note, or use the
+  picture button. They show under the text; click one to open it, right-click to copy or remove it.
+- **Your own note order**: drag a card onto another to put it there.
+- **Pinned notes stay at the top** of the Notes page, under their own "Pinned" heading.
+- **Custom colors**: besides the nine colors, pick any color of your own for a note (Custom color… in the note, its
+  menu or the sticky's menu).
+- **A title above a line**: the note editor shows the first line as the note's title, with a line under it. Enter in the
+  title goes on to the text.
+- Clicking the empty space next to the notes closes the open note, and the cards move back into their places.
+
+Fixes:
+- Checklist boxes in notes are now as big as the text next to them, and lines with a box are no taller than the
+  others, so the cursor no longer changes size or jumps between lines.
+- The mouse pointer turns into a hand over a checklist box (a click ticks it).
+- The tray menu's highlight now has the same gap on both sides.
+
 ## 0.1.1 (13 Dec 2026)
 
 Bug fixes:

@@ -273,13 +273,18 @@ internal sealed class StickyWindow : Window
             }
             menu.Items.Add(item);
         }
+        menu.Items.Add(Ui.Item("Custom color…", () =>
+        {
+            SaveNow();
+            if (ColorPicker.Pick(this, _note.Color) is { } c) Plan.Change(_ => _note.Color = c);
+        }, Palette.IsCustom(_note.Color)));
         menu.Items.Add(new Separator());
         menu.Items.Add(Ui.Item("Keep on top of other windows", () =>
         {
             Plan.Change(_ => _note.OnTop = !_note.OnTop, quiet: true);
             Topmost = _note.OnTop;
         }, _note.OnTop));
-        menu.Items.Add(Ui.Item(_note.Pinned ? "Unpin from Today" : "Pin to Today", () => Plan.Change(_ => _note.Pinned = !_note.Pinned)));
+        menu.Items.Add(Ui.Item(_note.Pinned ? "Unpin" : "Pin to the top", () => Plan.Change(_ => _note.Pinned = !_note.Pinned)));
         menu.Items.Add(Ui.Item("Open in PlanDeck", () => App.Current.ShowPage("Notes", null, _note.Id), glyph: ""));
         menu.Items.Add(new Separator());
         menu.Items.Add(Ui.Item("Delete note", () =>

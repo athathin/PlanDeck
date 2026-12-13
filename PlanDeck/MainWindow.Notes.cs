@@ -16,6 +16,7 @@ internal sealed partial class MainWindow
     private string _noteQuery = "";
     private TextBox? _noteSearch;
     private TextBox? _noteEditor;
+    private TextBox? _noteTitle;
     /// <summary>The cards' preview texts by note, so typing in the editor updates its card without drawing the page again.</summary>
     private readonly Dictionary<string, (TextBlock Title, TextBlock Body)> _cardTexts = [];
     private readonly System.Windows.Threading.DispatcherTimer _noteSave = new() { Interval = TimeSpan.FromMilliseconds(400) };
@@ -42,17 +43,27 @@ internal sealed partial class MainWindow
         searchBox.Width = 300;
         searchBox.HorizontalAlignment = HorizontalAlignment.Left;
         searchBox.Margin = new Thickness(0, 0, 0, 14);
-        var cards = new WrapPanel();
+        var cards = new StackPanel { Background = Brushes.Transparent };
         void Fill()
         {
             cards.Children.Clear();
             _cardTexts.Clear();
             var words = _noteQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            var notes = Plan.Data.Notes.Where(n => words.All(w => n.Text.Contains(w, StringComparison.OrdinalIgnoreCase)))
-                .OrderByDescending(n => n.Pinned).ThenByDescending(n => n.Updated).ToList();
+            var notes = SortedNotes().Where(n => words.All(w => n.Text.Contains(w, StringComparison.OrdinalIgnoreCase))).ToList();
             if (notes.Count == 0)
+            {
                 cards.Children.Add(Rows.Empty(words.Length > 0 ? "No notes match." : "No notes yet. New note makes one; Put on desktop makes it a sticky."));
-            foreach (var n in notes) cards.Children.Add(NoteCard(n, 204, 160));
+                return;
+            }
+            var pinned = notes.Where(n => n.Pinned).ToList();
+            foreach (var (label, group) in new[] { ("PINNED", pinned), ("NOTES", notes.Where(n => !n.Pinned).ToList()) })
+            {
+                if (group.Count == 0) continue;
+                if (pinned.Count > 0) cards.Children.Add(Ui.Muted(label, 11.5, new Thickness(2, cards.Children.Count == 0 ? 0 : 6, 0, 8)));
+                var wrap = new WrapPanel { Background = Brushes.Transparent };
+                foreach (var n in group) wrap.Children.Add(NoteCard(n, 204, 160));
+                cards.Children.Add(wrap);
+            }
         }
         search.TextChanged += (_, _) =>
         {
@@ -63,7 +74,18 @@ internal sealed partial class MainWindow
         Fill();
         DockPanel.SetDock(searchBox, Dock.Top);
         left.Children.Add(searchBox);
-        left.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = cards });
+        var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = cards, Background = Brushes.Transparent };
+        // a click on the empty space around the cards closes the open note (and the cards take their places again)
+        scroll.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            if (_openNote is null || e.OriginalSource is not DependencyObject hit) return;
+            for (var d = hit; d is not null; d = VisualTreeHelper.GetParent(d))
+                if (d is Button or System.Windows.Controls.Primitives.ScrollBar) return;
+            SaveNoteNow();
+            _openNote = null;
+            Redraw();
+        };
+        left.Children.Add(scroll);
         outer.Children.Add(left);
 
         if (open is not null)
@@ -85,15 +107,16 @@ internal sealed partial class MainWindow
         var marks = new StackPanel { Orientation = Orientation.Horizontal };
         if (n.OnDesktop) marks.Children.Add(Mark("", "On the desktop"));
         if (n.Pinned) marks.Children.Add(Mark("", "Pinned"));
+        if (n.Images.Count > 0) marks.Children.Add(Mark("\uE8B9", n.Images.Count == 1 ? "1 picture" : $"{n.Images.Count} pictures"));
         DockPanel.SetDock(marks, Dock.Right);
         foot.Children.Add(marks);
         foot.Children.Add(new TextBlock { Text = Text.Day(DateOnly.FromDateTime(n.Updated), DateTime.Now) + (Checklist.Count(n.Text) is { } done ? "  ·  " + done : ""), FontSize = 11.5, Foreground = Ui.R("Muted") });
         DockPanel.SetDock(foot, Dock.Bottom);
         body.Children.Add(foot);
-        var title = new TextBlock { Text = n.Title, FontSize = 14, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+        var title = new TextBlock { Text = n.Title, FontFamily = Checklist.Font, FontSize = 14, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
         DockPanel.SetDock(title, Dock.Top);
         body.Children.Add(title);
-        var preview = new TextBlock { Text = Preview(n), FontSize = 12.5, Foreground = Ui.R("Muted"), TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.WordEllipsis, Margin = new Thickness(0, 4, 0, 0) };
+        var preview = new TextBlock { Text = Preview(n), FontFamily = Checklist.Font, FontSize = 12.5, Foreground = Ui.R("Muted"), TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.WordEllipsis, Margin = new Thickness(0, 4, 0, 0) };
         body.Children.Add(preview);
         _cardTexts[n.Id] = (title, preview);
 
@@ -123,6 +146,7 @@ internal sealed partial class MainWindow
             Dispatcher.BeginInvoke(() => _noteEditor?.Focus(), System.Windows.Threading.DispatcherPriority.Loaded);
         };
         button.ContextMenu = NoteMenu(n);
+        DragToReorder(button, card, n);
         return button;
 
         static UIElement Top(Border b)
@@ -148,7 +172,7 @@ internal sealed partial class MainWindow
     private ContextMenu NoteMenu(Note n)
     {
         var menu = new ContextMenu();
-        menu.Items.Add(Ui.Item(n.Pinned ? "Unpin" : "Pin to Today", () => Plan.Change(_ => n.Pinned = !n.Pinned), glyph: ""));
+        menu.Items.Add(Ui.Item(n.Pinned ? "Unpin" : "Pin to the top", () => Plan.Change(_ => n.Pinned = !n.Pinned), glyph: ""));
         menu.Items.Add(Ui.Item(n.OnDesktop ? "Take off the desktop" : "Put on the desktop", () => Stickies.Toggle(n), glyph: ""));
         var colors = new MenuItem { Header = "Color" };
         foreach (var c in Palette.Names)
@@ -162,6 +186,8 @@ internal sealed partial class MainWindow
             }
             colors.Items.Add(item);
         }
+        colors.Items.Add(new Separator());
+        colors.Items.Add(Ui.Item("Custom color…", () => PickColor(n), Palette.IsCustom(n.Color)));
         menu.Items.Add(colors);
         menu.Items.Add(new Separator());
         menu.Items.Add(Ui.Item("Delete", () => DeleteNote(n), glyph: ""));
@@ -174,7 +200,8 @@ internal sealed partial class MainWindow
         var panel = new DockPanel { Margin = new Thickness(18, 0, 0, 0) };
         var tools = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
         var right = new StackPanel { Orientation = Orientation.Horizontal };
-        right.Children.Add(Ui.IconButton(n.Pinned ? "" : "", n.Pinned ? "Unpin" : "Pin to Today", () => Plan.Change(_ => n.Pinned = !n.Pinned)));
+        right.Children.Add(Ui.IconButton(n.Pinned ? "" : "", n.Pinned ? "Unpin" : "Pin to the top (pinned notes also show on Today)", () => { SaveNoteNow(); Plan.Change(_ => n.Pinned = !n.Pinned); }));
+        right.Children.Add(Ui.IconButton("\uE8B9", "Add a picture (or paste one with Ctrl+V)", () => AddPictureFromFile(n)));
         right.Children.Add(Ui.IconButton("\uE73A", "Checklist (Ctrl+L): click a box to tick it", () =>
         {
             if (_noteEditor is not { } editor) return;
@@ -211,47 +238,120 @@ internal sealed partial class MainWindow
             dot.Click += (_, _) => { SaveNoteNow(); Plan.Change(_ => n.Color = c); };
             colors.Children.Add(dot);
         }
-        tools.Children.Add(colors);
+        var custom = new Button
+        {
+            Width = 22, Height = 22, Padding = new Thickness(0), Background = Brushes.Transparent, ToolTip = "Custom color…",
+            Content = new Border
+            {
+                Width = 16, Height = 16, CornerRadius = new CornerRadius(8),
+                Background = Palette.IsCustom(n.Color) ? Ui.Strong(n.Color)
+                    : new LinearGradientBrush(Color.FromRgb(0xE5, 0x48, 0x4D), Color.FromRgb(0x4C, 0x8D, 0xFF), 45),
+                BorderBrush = Brushes.White, BorderThickness = new Thickness(Palette.IsCustom(n.Color) ? 2 : 0)
+            }
+        };
+        Ui.AutomationName(custom, "Custom color");
+        custom.Click += (_, _) => PickColor(n);
+        colors.Children.Add(custom);
+        colors.HorizontalAlignment = HorizontalAlignment.Left;
+        colors.Margin = new Thickness(0, 0, 0, 8);
+        tools.Children.Add(new TextBlock { Text = "Note", FontSize = 13, Foreground = Ui.R("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 0) });
         DockPanel.SetDock(tools, Dock.Top);
         panel.Children.Add(tools);
+        DockPanel.SetDock(colors, Dock.Top);
+        panel.Children.Add(colors);
 
         var info = Ui.Muted($"Changed {Text.Day(DateOnly.FromDateTime(n.Updated), DateTime.Now).ToLowerInvariant()} {Text.Time(n.Updated)}  ·  made {n.Created:d MMM yyyy}", 11.5, new Thickness(4, 8, 0, 0));
         DockPanel.SetDock(info, Dock.Bottom);
         panel.Children.Add(info);
 
+        // the title on its own line, a divider, then the rest (saved as one text: first line = title)
+        var parts = n.Text.Split('\n', 2);
+        var title = new TextBox
+        {
+            Text = parts[0].TrimEnd('\r'),
+            FontSize = 18,
+            FontWeight = FontWeights.SemiBold,
+            Style = Ui.S("BareInput"),
+            Padding = new Thickness(6, 5, 6, 3),   // the bare style applies Padding twice
+            Background = Brushes.Transparent
+        };
+        Ui.AutomationName(title, "Note title");
+        title.FontFamily = Checklist.Font;
         var box = new TextBox
         {
-            Text = n.Text,
+            Text = parts.Length > 1 ? parts[1] : "",
             AcceptsReturn = true,
             AcceptsTab = true,
             TextWrapping = TextWrapping.Wrap,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             FontSize = 14.5,
-            Padding = new Thickness(8, 6, 8, 6),
-            Background = Ui.Tint(n.Color),
+            Style = Ui.S("BareInput"),
+            Padding = new Thickness(6, 3, 6, 3),
+            Background = Brushes.Transparent,
             VerticalContentAlignment = VerticalAlignment.Top
         };
         Ui.AutomationName(box, "Note text");
         Checklist.Attach(box);
         _noteEditor = box;
-        box.TextChanged += (_, _) =>
+        _noteTitle = title;
+        var newline = n.Text.Contains("\r\n") || !n.Text.Contains('\n') ? "\r\n" : "\n";   // as the note had it
+        string Joined() => box.Text.Length > 0 ? title.Text + newline + box.Text : title.Text;
+        void Typed()
         {
-            var text = box.Text;
+            var text = Joined();
             _pendingNoteSave = () => EditNote(n, text, this);
             _noteSave.Stop();
             _noteSave.Start();
             if (_cardTexts.TryGetValue(n.Id, out var card))
             {
-                card.Title.Text = text.Split('\n', 2)[0].Trim() is { Length: > 0 } t ? t : "Empty note";
+                card.Title.Text = title.Text.Trim() is { Length: > 0 } t ? t : "Empty note";
                 card.Body.Text = Preview(new Note { Text = text });
             }
+        }
+        title.TextChanged += (_, _) => Typed();
+        box.TextChanged += (_, _) => Typed();
+        // Enter or Down in the title goes on to the text; Up on the text's first line or Backspace at its start goes back
+        title.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is Key.Enter or Key.Down && Keyboard.Modifiers == ModifierKeys.None)
+            {
+                box.Focus();
+                box.CaretIndex = 0;
+                e.Handled = true;
+            }
         };
+        box.PreviewKeyDown += (_, e) =>
+        {
+            if (Keyboard.Modifiers != ModifierKeys.None || box.SelectionLength > 0) return;
+            if ((e.Key == Key.Back && box.CaretIndex == 0) || (e.Key == Key.Up && box.GetLineIndexFromCharacterIndex(box.CaretIndex) <= 0))
+            {
+                title.Focus();
+                title.CaretIndex = title.Text.Length;
+                e.Handled = true;
+            }
+        };
+        foreach (var t in new[] { title, box }) PicturesIn(t, n);
         if (_noteSave.Tag is null)
         {
             _noteSave.Tag = true;
             _noteSave.Tick += (_, _) => SaveNoteNow();
         }
-        panel.Children.Add(box);
+
+        var pictures = Pictures(n);
+        DockPanel.SetDock(pictures, Dock.Bottom);
+        var sheet = new DockPanel();
+        DockPanel.SetDock(title, Dock.Top);
+        sheet.Children.Add(title);
+        var line = new Border { Height = 1, Background = Ui.Strong(n.Color), Opacity = 0.55, Margin = new Thickness(10, 0, 10, 4) };
+        DockPanel.SetDock(line, Dock.Top);
+        sheet.Children.Add(line);
+        sheet.Children.Add(pictures);
+        sheet.Children.Add(box);
+        var page = new Border { Background = Ui.Tint(n.Color), CornerRadius = new CornerRadius(8), BorderBrush = Ui.R("Line"), BorderThickness = new Thickness(1), Child = sheet };
+        page.IsKeyboardFocusWithinChanged += (_, _) => page.BorderBrush = page.IsKeyboardFocusWithin ? Ui.Strong(n.Color) : Ui.R("Line");
+        // a click anywhere on the sheet below the text puts the caret at the end
+        page.MouseLeftButtonDown += (_, e) => { if (e.OriginalSource == page || e.OriginalSource == sheet) { box.Focus(); box.CaretIndex = box.Text.Length; } };
+        panel.Children.Add(page);
         return panel;
     }
 
@@ -287,9 +387,13 @@ internal sealed partial class MainWindow
             card.Title.Text = n.Title;
             card.Body.Text = Preview(n);
         }
-        if (_page == "Notes" && _openNote == n.Id && _noteEditor is { IsKeyboardFocusWithin: false } box && box.Text != n.Text)
+        if (_page == "Notes" && _openNote == n.Id && _noteEditor is { IsKeyboardFocusWithin: false } box && _noteTitle is { IsKeyboardFocusWithin: false } title)
         {
-            box.Text = n.Text;   // its own save finds nothing changed
+            // its own save finds nothing changed
+            var parts = n.Text.Split('\n', 2);
+            if (title.Text != parts[0].TrimEnd('\r')) title.Text = parts[0].TrimEnd('\r');
+            var rest = parts.Length > 1 ? parts[1] : "";
+            if (box.Text != rest) box.Text = rest;
         }
     }
 
@@ -301,7 +405,7 @@ internal sealed partial class MainWindow
         _openNote = note.Id;
         _noteQuery = "";
         Go("Notes");
-        Dispatcher.BeginInvoke(() => _noteEditor?.Focus(), System.Windows.Threading.DispatcherPriority.Loaded);
+        Dispatcher.BeginInvoke(() => _noteTitle?.Focus(), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     private void DeleteNote(Note n)
@@ -311,5 +415,6 @@ internal sealed partial class MainWindow
         Stickies.Close(n.Id);
         Plan.Change(d => d.Notes.Remove(n));
         if (_openNote == n.Id) _openNote = null;
+        foreach (var file in n.Images) NotePictures.Delete(file);
     }
 }
