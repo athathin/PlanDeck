@@ -47,6 +47,7 @@ internal sealed partial class MainWindow : Window
         _taskList = Store.Current.TaskList;
         _calendarView = Store.Current.CalendarView is "Agenda" or "Week" or "Year" ? Store.Current.CalendarView : "Month";
         Plan.Changed += () => { _redrawSoon.Stop(); _redrawSoon.Start(); };
+        Ui.OnTheme(this, Redraw);
         _redrawSoon.Tick += (_, _) =>
         {
             _redrawSoon.Stop();

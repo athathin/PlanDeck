@@ -154,8 +154,42 @@ internal static class Text
             return (daysBefore == 1 ? "The day before at " : $"{daysBefore} days before at ") + Time(at);
         }
         if (m == 0) return "At the start";
+        if (m % 10080 == 0) return m == 10080 ? "1 week before" : $"{m / 10080} weeks before";
         if (m % 1440 == 0) return m == 1440 ? "1 day before" : $"{m / 1440} days before";
         if (m % 60 == 0) return m == 60 ? "1 hour before" : $"{m / 60} hours before";
         return $"{m} minutes before";
+    }
+}
+
+/// <summary>A reminder of the user's own ("Custom…"): stored as minutes like the listed ones, shown as an amount and a unit.</summary>
+internal static class CustomRemind
+{
+    /// <summary>The units a timed event's reminder can be given in, with their minutes.</summary>
+    public static readonly (string Name, int Minutes)[] Units = [("minutes", 1), ("hours", 60), ("days", 1440), ("weeks", 10080)];
+
+    /// <summary>The longest reminder ahead of an event: a year.</summary>
+    public const int MaxMinutes = 366 * 1440;
+
+    /// <summary>Minutes before a timed event in its biggest whole unit: 90 → (90, minutes), 120 → (2, hours).</summary>
+    public static (int Amount, int Unit) Split(int minutes)
+    {
+        for (var u = Units.Length - 1; u > 0; u--)
+            if (minutes > 0 && minutes % Units[u].Minutes == 0) return (minutes / Units[u].Minutes, u);
+        return (Math.Max(0, minutes), 0);
+    }
+
+    /// <summary>An all-day event's reminder: so many days before (0 = on the day) at a time.</summary>
+    public static int AllDay(int daysBefore, TimeOnly at)
+    {
+        var time = at.Hour * 60 + at.Minute;
+        return daysBefore <= 0 ? -time : daysBefore * 1440 - time;
+    }
+
+    /// <summary>The other way round: -540 → (0, 09:00), 900 → (1, 09:00).</summary>
+    public static (int DaysBefore, TimeOnly At) SplitAllDay(int minutes)
+    {
+        if (minutes <= 0) return (0, TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(Math.Min(-minutes, 1439))));
+        var days = (minutes + 1439) / 1440;
+        return (days, TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(days * 1440 - minutes)));
     }
 }

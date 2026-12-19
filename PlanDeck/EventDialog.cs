@@ -35,6 +35,8 @@ internal sealed class EventDialog : Window
     private string _color;
     private List<(string Label, Repeat? Rule)> _repeatChoices = [];
     private int?[] _remindChoices = RemindChoices;
+    private int _remindIndex = -1;   // the last real choice, to go back to when Custom… is cancelled
+    private bool _filling;
     private bool _saved;
     /// <summary>How many of the repeat choices are the usual ones (after them: an imported rule of its own).</summary>
     private int _standardCount;
@@ -77,6 +79,22 @@ internal sealed class EventDialog : Window
         Ui.AutomationName(_notes, "Event notes");
         Ui.AutomationName(_repeat, "Repeat");
         Ui.AutomationName(_remind, "Reminder");
+        _remind.SelectionChanged += (_, _) =>
+        {
+            if (_filling) return;
+            if (_remind.SelectedIndex != _remindChoices.Length)
+            {
+                _remindIndex = _remind.SelectedIndex;
+                return;
+            }
+            // "Custom…": asked once the list has closed
+            Dispatcher.BeginInvoke(() =>
+            {
+                var was = _remindIndex >= 0 && _remindIndex < _remindChoices.Length ? _remindChoices[_remindIndex] : null;
+                if (CustomReminder.Ask(this, was, _allDay.IsChecked == true) is { } picked) FillRemind(picked);
+                else FillRemind(was);
+            });
+        };
 
         // moving the start keeps the length: the end moves with it
         var lastStart = StartValue();
@@ -139,6 +157,7 @@ internal sealed class EventDialog : Window
         panel.Children.Add(Label("Color", 12));
         panel.Children.Add(_colors);
         FillColors();
+        Ui.OnTheme(this, FillColors);
 
         panel.Children.Add(Label("Place", 12));
         panel.Children.Add(_location);
@@ -190,7 +209,7 @@ internal sealed class EventDialog : Window
     {
         var allDay = _allDay.IsChecked == true;
         _startTime.Visibility = _endTime.Visibility = allDay ? Visibility.Collapsed : Visibility.Visible;
-        var current = _remind.SelectedIndex >= 0 && _remind.SelectedIndex < _remindChoices.Length ? _remindChoices[_remind.SelectedIndex] : _event.RemindMinutes;
+        var current = _remindIndex >= 0 && _remindIndex < _remindChoices.Length ? _remindChoices[_remindIndex] : _event.RemindMinutes;
         // switching kinds: keep a reminder, the nearest of the other kind's
         if (current is not null && (allDay ? !AllDayRemindChoices.Contains(current) : !RemindChoices.Contains(current)))
             current = allDay ? -540 : Store.Current.DefaultRemind;
@@ -201,10 +220,12 @@ internal sealed class EventDialog : Window
     {
         var allDay = _allDay.IsChecked == true;
         var choices = (allDay ? AllDayRemindChoices : RemindChoices).ToList();
-        if (!choices.Contains(minutes)) choices.Add(minutes);   // an imported reminder of its own
+        if (!choices.Contains(minutes)) choices.Add(minutes);   // a custom or imported reminder of its own
         _remindChoices = [.. choices];
-        _remind.ItemsSource = _remindChoices.Select(m => Text.Remind(m, allDay)).ToList();
-        _remind.SelectedIndex = Array.IndexOf(_remindChoices, minutes);
+        _filling = true;
+        _remind.ItemsSource = _remindChoices.Select(m => Text.Remind(m, allDay)).Append("Custom…").ToList();
+        _remind.SelectedIndex = _remindIndex = Array.IndexOf(_remindChoices, minutes);
+        _filling = false;
     }
 
     private void FillColors()
@@ -220,7 +241,7 @@ internal sealed class EventDialog : Window
                 Margin = new Thickness(0, 0, 4, 0),
                 Background = Brushes.Transparent,
                 ToolTip = c,
-                Content = new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(9), Background = Ui.Strong(c), BorderBrush = Brushes.White, BorderThickness = new Thickness(_color == c ? 2 : 0) }
+                Content = new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(9), Background = Ui.Strong(c), BorderBrush = Ui.R("Text"), BorderThickness = new Thickness(_color == c ? 2 : 0) }
             };
             Ui.AutomationName(b, "Color " + c);
             b.Click += (_, _) => { _color = c; FillColors(); };
@@ -301,7 +322,7 @@ internal sealed class EventDialog : Window
             rule.Until = _until.Date;
             if (rule.Until is not null) rule.Count = null;
         }
-        var remind = _remind.SelectedIndex >= 0 ? _remindChoices[_remind.SelectedIndex] : null;
+        var remind = _remindIndex >= 0 && _remindIndex < _remindChoices.Length ? _remindChoices[_remindIndex] : null;
         var e = _event;
 
         void Fill(CalEvent x, DateTime s, DateTime en, Repeat? rep)

@@ -50,6 +50,7 @@ internal sealed class ColorPicker : Window
             if (Palette.IsCustom(t)) Show(t.ToUpperInvariant());
         };
         Show(start.ToUpperInvariant());
+        Ui.OnTheme(this, () => { if (_picked is not null) Show(_picked); });
 
         var (buttons, ok, _) = Dialog.Buttons("Use this color", "Cancel");
         ok.Click += (_, _) => DialogResult = true;

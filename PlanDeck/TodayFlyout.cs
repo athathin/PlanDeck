@@ -32,6 +32,7 @@ internal sealed class TodayFlyout : Window
         Deactivated += (_, _) => HideNow();
         PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) HideNow(); };
         Plan.Changed += () => { if (IsVisible) Fill(); };
+        Ui.OnTheme(this, () => { if (IsVisible) Fill(); });
         SizeChanged += (_, _) => { if (IsVisible) PlaceAtTray(); };
     }
 

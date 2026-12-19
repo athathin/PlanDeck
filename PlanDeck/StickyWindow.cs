@@ -184,6 +184,7 @@ internal sealed class StickyWindow : Window
         Content = dock;
         ShowLook();
         ShowText();
+        Ui.OnTheme(this, ShowLook);
 
         _text.TextChanged += (_, _) =>
         {

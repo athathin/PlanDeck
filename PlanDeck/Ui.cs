@@ -30,6 +30,17 @@ internal static class Ui
     public static SolidColorBrush Strong(string color) => Hex(Services.Palette.Strong(color));
     public static SolidColorBrush Tint(string color) => Hex(Services.Palette.Tint(color));
 
+    /// <summary>
+    /// Runs <paramref name="redo"/> when the theme changes, for as long as the window is open: parts in the notes' and events'
+    /// colors are drawn again (their tints differ per theme, and a color of the user's can match a theme color).
+    /// </summary>
+    public static void OnTheme(Window window, Action redo)
+    {
+        void Run() => redo();
+        DeckUpdates.Theme.Changed += Run;
+        window.Closed += (_, _) => DeckUpdates.Theme.Changed -= Run;
+    }
+
     /// <summary>The rounded panel-colored box of cards and dialogs.</summary>
     public static Border CardBorder(UIElement child, Thickness padding) => new()
     {

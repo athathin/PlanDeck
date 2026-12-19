@@ -237,7 +237,7 @@ internal sealed partial class MainWindow
                     Height = 16,
                     CornerRadius = new CornerRadius(8),
                     Background = Ui.Strong(c),
-                    BorderBrush = Brushes.White,
+                    BorderBrush = Ui.R("Text"),
                     BorderThickness = new Thickness(n.Color == c ? 2 : 0)
                 }
             };
@@ -253,7 +253,7 @@ internal sealed partial class MainWindow
                 Width = 16, Height = 16, CornerRadius = new CornerRadius(8),
                 Background = Palette.IsCustom(n.Color) ? Ui.Strong(n.Color)
                     : new LinearGradientBrush(Color.FromRgb(0xE5, 0x48, 0x4D), Color.FromRgb(0x4C, 0x8D, 0xFF), 45),
-                BorderBrush = Brushes.White, BorderThickness = new Thickness(Palette.IsCustom(n.Color) ? 2 : 0)
+                BorderBrush = Ui.R("Text"), BorderThickness = new Thickness(Palette.IsCustom(n.Color) ? 2 : 0)
             }
         };
         Ui.AutomationName(custom, "Custom color");

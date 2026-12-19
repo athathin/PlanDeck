@@ -127,6 +127,12 @@ internal sealed class ReminderWindow : Window
 
         var card = Ui.CardBorder(panel, new Thickness(16, 14, 12, 14));
         card.BorderBrush = Ui.Strong(color);
+        Ui.OnTheme(this, () =>
+        {
+            icon.Background = Ui.Tint(color);
+            ((TextBlock)icon.Child).Foreground = Ui.Strong(color);
+            card.BorderBrush = Ui.Strong(color);
+        });
         card.Margin = new Thickness(16);
         card.Effect = new DropShadowEffect { BlurRadius = 22, ShadowDepth = 3, Opacity = 0.55, Color = System.Windows.Media.Colors.Black };
         Content = card;

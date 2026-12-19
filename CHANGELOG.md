@@ -3,6 +3,21 @@
 What changed in each version of PlanDeck. The newest version is always on the
 [releases page](https://github.com/athathin/PlanDeck/releases/latest), and PlanDeck installs it by itself (Settings › System).
 
+## 0.3.1 (19 Dec 2026)
+
+New:
+- Custom reminders: "Custom…" in an event's reminder list sets one of your own, so many minutes, hours, days or weeks before
+  (an all-day event: so many days before, at a time of your choice). They sync with PlanDeck on the phone.
+
+Changed:
+- The theme changes at once: picking Dark, Light or Follow Windows in Settings › Appearance repaints every open window,
+  the sticky notes, the reminders, the title bars and the tray menu straight away, with no restart. Follow Windows also
+  follows Windows while PlanDeck runs.
+
+Bug fixes:
+- In the light theme the ring around the chosen color (in an event and in a note) was white on a light background and
+  couldn't be seen.
+
 ## 0.3.0 (13 Dec 2026)
 
 New:
