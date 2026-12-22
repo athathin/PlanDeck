@@ -3,6 +3,12 @@
 What changed in each version of PlanDeck. The newest version is always on the
 [releases page](https://github.com/athathin/PlanDeck/releases/latest), and PlanDeck installs it by itself (Settings › System).
 
+## 0.3.4 (22 Dec 2026)
+
+Fixed:
+- A repeating task put off to a later day (an every-Monday task moved to Wednesday) skipped a week when it was done: it now comes back on
+  the next Monday.
+
 ## 0.3.3 (22 Dec 2026)
 
 Fixed:

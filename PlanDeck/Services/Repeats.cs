@@ -98,8 +98,9 @@ internal static class Repeats
     }
 
     /// <summary>The next due date of a repeating task after <paramref name="due"/> (null when the rule has ended).</summary>
-    public static DateOnly? NextDue(DateOnly due, Repeat rule) =>
-        Starts(due.ToDateTime(TimeOnly.MinValue), rule).Skip(1).Select(d => (DateOnly?)DateOnly.FromDateTime(d)).FirstOrDefault();
+    /// <remarks><paramref name="due"/> may be off the rule (an every-Monday task put off to Wednesday): the next Monday then.</remarks>
+    public static DateOnly? NextDue(DateOnly due, Repeat rule) => rule.Count is <= 1 ? null :
+        Starts(due.ToDateTime(TimeOnly.MinValue), rule).Select(d => (DateOnly?)DateOnly.FromDateTime(d)).FirstOrDefault(d => d > due);
 
     /// <summary>The nth (1..5, or -1 = last) <paramref name="day"/> of a month, or null when there isn't one (a 5th Monday).</summary>
     public static DateTime? NthWeekday(int year, int month, DayOfWeek day, int nth)
