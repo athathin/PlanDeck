@@ -3,6 +3,11 @@
 What changed in each version of PlanDeck. The newest version is always on the
 [releases page](https://github.com/athathin/PlanDeck/releases/latest), and PlanDeck installs it by itself (Settings › System).
 
+## 0.3.5 (23 Dec 2026)
+
+New:
+- Settings › System › Shortcuts: switches that put PlanDeck on the desktop and in the Start menu, or take it away again.
+
 ## 0.3.4 (22 Dec 2026)
 
 Fixed:
