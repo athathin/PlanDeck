@@ -211,17 +211,25 @@ internal sealed class QuickAdd : Window
 
     private void Save(bool desktop)
     {
-        var text = _input.Text.Trim();
-        if (text.Length == 0) return;
+        if (!Save(_kind, _input.Text, desktop)) return;
+        _input.Clear();
+        Hide();
+    }
+
+    /// <summary>Saves the words as a "Note", an "Event" or else a task; false when there are none.</summary>
+    public static bool Save(string kind, string words, bool desktop)
+    {
+        var text = words.Trim();
+        if (text.Length == 0) return false;
         var now = DateTime.Now;
-        switch (_kind)
+        switch (kind.ToLowerInvariant())
         {
-            case "Note":
+            case "note":
                 var note = new Note { Text = text, Color = Plan.Data.Notes.OrderByDescending(x => x.Created).FirstOrDefault()?.Color ?? "Yellow" };
                 Plan.Change(d => d.Notes.Add(note));
                 if (desktop) Stickies.Toggle(note);
                 break;
-            case "Event":
+            case "event":
             {
                 var p = QuickParse.Parse(text, now);
                 var (start, end, allDay) = EventTimes(p, now);
@@ -244,7 +252,6 @@ internal sealed class QuickAdd : Window
                 break;
             }
         }
-        _input.Clear();
-        Hide();
+        return true;
     }
 }

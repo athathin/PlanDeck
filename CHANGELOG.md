@@ -3,6 +3,16 @@
 What changed in each version of PlanDeck. The newest version is always on the
 [releases page](https://github.com/athathin/PlanDeck/releases/latest), and PlanDeck installs it by itself (Settings › System).
 
+## 0.3.8 (27 Dec 2026)
+
+New:
+- `PlanDeck.exe --add task|event|note <words>` adds something without opening a window ("--add event dentist tomorrow 15:00"), for shortcuts
+  and other programs.
+
+Fixed:
+- A settings or data file that another program holds open for a moment no longer makes PlanDeck start empty, and a damaged one is kept as a copy.
+- The phone could show a change up to 25 seconds late.
+
 ## 0.3.6 (24 Dec 2026)
 
 Security:

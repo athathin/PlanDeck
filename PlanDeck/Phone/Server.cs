@@ -285,16 +285,17 @@ internal sealed class Server : IDisposable
 
     private async Task<Snapshot.PlanView> PlanAsync(string? wait)
     {
+        var changed = Volatile.Read(ref _changed).Task;   // (taken before looking: a change in between still wakes this)
         var now = Now();
         if (wait is null || wait != now.Revision) return now;
         var until = DateTime.UtcNow + LongPoll;
         while (DateTime.UtcNow < until)
         {
-            var changed = _changed.Task;
             var left = until - DateTime.UtcNow;
             if (left <= TimeSpan.Zero) break;
             await Task.WhenAny(changed, Task.Delay(left, _stop.Token));
             _stop.Token.ThrowIfCancellationRequested();
+            changed = Volatile.Read(ref _changed).Task;
             now = Now();
             if (now.Revision != wait) return now;
         }

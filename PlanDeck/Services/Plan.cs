@@ -85,13 +85,12 @@ internal static class Plan
         PlanData data;
         try
         {
-            data = File.Exists(Paths.Plan) ? JsonSerializer.Deserialize<PlanData>(File.ReadAllText(Paths.Plan)) ?? new PlanData() : new PlanData();
+            data = File.Exists(Paths.Plan) ? DeckUpdates.SafeFile.Load(Paths.Plan, f => JsonSerializer.Deserialize<PlanData>(File.ReadAllText(f))) ?? new PlanData() : new PlanData();
         }
         catch (Exception e)
         {
-            // a broken file is kept aside, never overwritten: the newest backup is the way back
+            // (a broken file was kept aside by SafeFile, never overwritten: the newest backup is the way back)
             Log.Write(e, "Load");
-            try { File.Copy(Paths.Plan, Paths.Plan + $".broken-{DateTime.Now:yyyyMMdd-HHmmss}", overwrite: false); } catch { }
             data = new PlanData();
         }
         if (data.Lists.Count == 0) data.Lists.Add(new TaskList { Name = "Tasks" });

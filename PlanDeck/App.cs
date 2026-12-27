@@ -19,6 +19,8 @@ internal static class Program
         Updater.Init("PlanDeck", Paths.Data, args, enabled: Environment.GetEnvironmentVariable("PLANDECK_DATA") is not { Length: > 0 });
 
         if (args.Contains("--quit", StringComparer.OrdinalIgnoreCase)) { QuitRunning(); return 0; }
+        var asked = Asked.Is(args);   // "--add task|note|event <words>"
+        if (asked) Asked.Leave(args);
 
         // one PlanDeck per Windows user and data folder: a second start only brings the first one's window up
         // (a test copy with its own PLANDECK_DATA runs next to the user's)
@@ -32,12 +34,12 @@ internal static class Program
         catch (AbandonedMutexException) { first = true; }
         if (!first)
         {
-            show.Set();
+            if (!asked) show.Set();
             return 0;
         }
         try
         {
-            new App(startHidden: args.Contains("--tray", StringComparer.OrdinalIgnoreCase), show).Run();
+            new App(startHidden: asked || args.Contains("--tray", StringComparer.OrdinalIgnoreCase), show).Run();
         }
         finally { mutex.ReleaseMutex(); }
         return 0;
@@ -91,7 +93,7 @@ internal sealed class App : Application
         base.OnStartup(e);
         Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/PlanDeck;component/Theme.xaml") });
         // a new version installs first (and restarts as it); otherwise the start goes on
-        Updater.Start(this, e.Args, quiet: _startHidden, then: Begin);
+        Updater.Start(this, Asked.Rest(e.Args), quiet: _startHidden, then: Begin);
     }
 
     private void Begin()
@@ -136,6 +138,7 @@ internal sealed class App : Application
 
         Stickies.OpenAll();
         Phone.Server.Start();
+        Asked.Watch(Dispatcher, args => QuickAdd.Save(args.ElementAtOrDefault(1) ?? "", string.Join(' ', args.Skip(2)), desktop: false));
         if (!_startHidden) ShowWindow();
         Updater.AfterStart(() => _window, quit: Quit);
         WatchForQuit();
